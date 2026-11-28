@@ -7,6 +7,19 @@ import torchvision.datasets as tv_datasets
 import torchvision.transforms as T
 
 
+CLASS_NAMES: dict[str, str] = {
+    "ADI": "Adipose",
+    "BACK": "Background",
+    "DEB": "Debris",
+    "LYM": "Lymphocytes",
+    "MUC": "Mucus",
+    "MUS": "Smooth Muscle",
+    "NORM": "Normal Colon Mucosa",
+    "STR": "Cancer-Associated Stroma",
+    "TUM": "Colorectal Adenocarcinoma Epithelium (Tumor)",
+}
+
+
 def official_classes() -> list[str]:
     """Return the 9 colorectal tissue classes in exact index order (0-8).
 
@@ -69,15 +82,25 @@ class HFSubsetDataset(Dataset):
         return image, label
 
 
-def build_datasets(data_dir: str | None = None, per_class: int = 1000):
+def build_datasets(data_dir: str | None = None, per_class: int = 1000, seed: int = 42):
     """Build train and validation datasets.
 
     Uses local ImageFolder if data_dir (or CAME_DATA_DIR environment variable) is provided;
     otherwise streams a balanced subset from Hugging Face (`1aurent/NCT-CRC-HE`).
 
+    Note on splitting:
+        The Hugging Face `1aurent/NCT-CRC-HE` (`NCT_CRC_HE_100K`) split provides only
+        `image` and `label` fields without patient or slide identifiers. Consequently,
+        the 85/15 train/validation split constructed here is a **patch-level split**,
+        which may contain patches from the same patient across train and validation.
+        For patient-independent external evaluation (zero patient overlap with the
+        86 training patients), use `build_external_test_dataset()` which loads the
+        official `CRC_VAL_HE_7K` split (7,180 patches from 50 independent patients).
+
     Args:
         data_dir: Optional path to a local directory with 'train' and 'validation' folders.
         per_class: Number of samples per class when streaming from Hugging Face.
+        seed: Random seed for shuffling before the 85/15 split (default: 42).
 
     Returns:
         (train_dataset, val_dataset) tuple.
@@ -112,13 +135,36 @@ def build_datasets(data_dir: str | None = None, per_class: int = 1000):
     for c in range(num_classes):
         all_items.extend(class_buckets[c])
 
-    random.seed(42)
+    random.seed(seed)
     random.shuffle(all_items)
 
     split_idx = int(len(all_items) * 0.85)
     train_dataset = HFSubsetDataset(all_items[:split_idx], make_transforms(True))
     val_dataset = HFSubsetDataset(all_items[split_idx:], make_transforms(False))
     return train_dataset, val_dataset
+
+
+def build_external_test_dataset(max_samples: int | None = None) -> HFSubsetDataset:
+    """Load the official patient-independent external test set (`CRC_VAL_HE_7K`).
+
+    `CRC_VAL_HE_7K` contains 7,180 H&E patches from 50 colorectal adenocarcinoma
+    patients with no patient overlap with `NCT_CRC_HE_100K` (86 patients).
+
+    Args:
+        max_samples: Optional cap on number of patches to load (None = all 7,180).
+
+    Returns:
+        HFSubsetDataset with deterministic validation/test transforms.
+    """
+    from datasets import load_dataset
+
+    ds = load_dataset("1aurent/NCT-CRC-HE", split="CRC_VAL_HE_7K", streaming=True)
+    items = []
+    for item in ds:
+        items.append({"image": item["image"], "label": item["label"]})
+        if max_samples is not None and len(items) >= max_samples:
+            break
+    return HFSubsetDataset(items, make_transforms(False))
 
 
 def make_loaders(

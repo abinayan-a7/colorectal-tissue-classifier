@@ -2,6 +2,7 @@
 
 import argparse
 import os
+from pathlib import Path
 import matplotlib.pyplot as plt
 from PIL import Image
 from src.dataset import official_classes
@@ -55,7 +56,7 @@ def plot_sample_grid(
     save_path: str = "assets/sample_patches.png",
 ):
     """Render and save a 3x3 high-resolution grid of H&E tissue patches."""
-    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    Path(save_path).parent.mkdir(parents=True, exist_ok=True)
     classes = official_classes()
     samples = fetch_one_per_class(data_dir=data_dir)
 

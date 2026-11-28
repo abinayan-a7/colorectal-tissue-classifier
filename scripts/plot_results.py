@@ -50,7 +50,7 @@ def plot_confusion_matrix(
     save_path: str = "assets/confusion_matrix.png",
 ):
     """Render and save a normalized + raw count 9x9 confusion matrix heatmap."""
-    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    Path(save_path).parent.mkdir(parents=True, exist_ok=True)
     cm_numpy = confusion.numpy() if isinstance(confusion, torch.Tensor) else np.array(confusion)
     row_sums = cm_numpy.sum(axis=1, keepdims=True)
     row_sums[row_sums == 0] = 1

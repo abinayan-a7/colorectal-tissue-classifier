@@ -26,6 +26,7 @@ def train_model(
     lr: float = 1.2e-3,
     weight_decay: float = 1e-4,
     use_cosine_lr: bool = True,
+    seed: int = 42,
     device: torch.device = torch.device("cpu"),
 ):
     """Train HistoCNN from scratch and return (best_model, history).
@@ -37,12 +38,15 @@ def train_model(
         lr: Learning rate for AdamW (default: 1.2e-3).
         weight_decay: L2 regularization for AdamW (default: 1e-4).
         use_cosine_lr: Whether to use CosineAnnealingLR (default: True).
+        seed: Random seed for model initialization (default: 42).
         device: Target torch device (CPU or CUDA).
 
     Returns:
         (best_model, history) where history is a list of per-epoch metric dicts.
     """
-    torch.manual_seed(42)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
     model = build_model(9).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
@@ -146,7 +150,13 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=64, help="Batch size (default: 64)")
     parser.add_argument("--lr", type=float, default=1.2e-3, help="Learning rate (default: 1.2e-3)")
     parser.add_argument("--weight-decay", type=float, default=1e-4, help="Weight decay (default: 1e-4)")
-    parser.add_argument("--use-cosine-lr", action="store_true", default=True, help="Use CosineAnnealingLR scheduler")
+    parser.add_argument(
+        "--use-cosine-lr",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Use CosineAnnealingLR scheduler (pass --no-use-cosine-lr to disable)",
+    )
+    parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
     parser.add_argument("--save-path", type=str, default="weights/histocnn_best.pth", help="Output weights file")
     args = parser.parse_args()
 
@@ -162,15 +172,32 @@ if __name__ == "__main__":
         lr=args.lr,
         weight_decay=args.weight_decay,
         use_cosine_lr=args.use_cosine_lr,
+        seed=args.seed,
         device=device,
     )
 
-    os.makedirs(os.path.dirname(args.save_path), exist_ok=True)
-    torch.save(model.state_dict(), args.save_path)
+    save_path = Path(args.save_path)
+    save_path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(model.state_dict(), save_path)
 
-    history_path = os.path.join(os.path.dirname(args.save_path), "training_history.json")
+    history_path = save_path.parent / "training_history.json"
     with open(history_path, "w") as f:
-        json.dump(history, f, indent=2)
+        json.dump(
+            {
+                "config": {
+                    "epochs": args.epochs,
+                    "batch_size": args.batch_size,
+                    "lr": args.lr,
+                    "weight_decay": args.weight_decay,
+                    "use_cosine_lr": args.use_cosine_lr,
+                    "seed": args.seed,
+                    "device": str(device),
+                },
+                "history": history,
+            },
+            f,
+            indent=2,
+        )
 
-    print(f"\nSaved best model weights to: {args.save_path}")
+    print(f"\nSaved best model weights to: {save_path}")
     print(f"Saved training history to  : {history_path}")

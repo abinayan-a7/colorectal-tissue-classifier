@@ -13,7 +13,6 @@ class HistoCNN(nn.Module):
       - Block 3: 64 -> 128 channels, MaxPool (16x16 -> 8x8)
       - Block 4: 128 -> 128 channels, AdaptiveAvgPool (8x8 -> 2x2)
       - Classifier: Linear(512, 128) -> ReLU -> Dropout(0.3) -> Linear(128, num_classes)
-      - Classifier: Linear(512, 128) -> ReLU -> Dropout(0.3) -> Linear(128, num_classes)
 
     Outputs raw unnormalized logits of shape (N, num_classes).
     """
