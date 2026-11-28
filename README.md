@@ -29,8 +29,8 @@ In computational pathology, automatically classifying small tissue patches extra
 - **Subset:** 9,000 balanced patches (1,000 per class), shuffled with `seed=42` and split **85% training (7,650 patches) / 15% validation (1,350 patches)**.
 - **Patient-Level Leakage Note:** The Hugging Face `NCT_CRC_HE_100K` split exposes only `image` and `label` columns (no patient or slide IDs), so this 85/15 split is a **patch-level split** where patches from the same patient may appear in both training and validation.
 
-### Patient-Independent External Test Set (`CRC_VAL_HE_7K`)
-To measure true out-of-patient generalization without patient-level leakage, the trained checkpoint (`weights/histocnn_best.pth`) is also evaluated on the official **`CRC_VAL_HE_7K`** split: **7,180 patches from 50 independent colorectal adenocarcinoma patients** with **zero patient overlap** with the 86 patients in `NCT_CRC_HE_100K`.
+### Patient-Independent Held-Out Evaluation (`CRC_VAL_HE_7K`)
+To measure out-of-patient generalization without patient-level leakage, the trained checkpoint (`weights/histocnn_best.pth`) is also evaluated on the official **`CRC_VAL_HE_7K`** validation split: **7,180 patches from 50 unseen colorectal adenocarcinoma patients** with **zero patient overlap** with the 86 patients in `NCT_CRC_HE_100K`. Note that `CRC_VAL_HE_7K` is drawn from the NCT tissue bank (while `NCT_CRC_HE_100K` includes samples from both NCT and UMM), so this establishes generalization across unseen patients rather than across an independent external hospital or institution.
 
 | Index | Code | Histological Tissue Class | Description |
 |:---:|:---:|:---|:---|
@@ -95,17 +95,17 @@ Hyperparameter tuning was tracked across 4 candidate runs using **MLflow** (`cam
 
 ## Evaluation Results
 
-### Summary: Patch-Level Validation vs. Patient-Independent External Test
+### Summary: Patch-Level Validation vs. Patient-Independent Held-Out Evaluation
 
 Evaluated using [`weights/histocnn_best.pth`](weights/histocnn_best.pth):
 
 | Evaluation Split | Patients | Patches | Accuracy | Macro Precision | Macro Recall | Macro F1 |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Internal Validation** (`NCT_CRC_HE_100K`, patch-level 15% split) | Shared pool (86) | 1,350 | **94.30%** | **94.36%** | **94.25%** | **94.25%** |
-| **External Test** (`CRC_VAL_HE_7K`, patient-independent) | 50 unseen patients | 7,180 | **86.50%** | **82.96%** | **82.91%** | **81.88%** |
+| **Patient-Independent Held-Out** (`CRC_VAL_HE_7K`, NCT tissue bank) | 50 unseen patients | 7,180 | **86.50%** | **82.96%** | **82.91%** | **81.88%** |
 
 <p align="center">
-  <img src="assets/experiments/val_vs_external_comparison.png" alt="Internal Validation vs External Patient-Independent Test Comparison" width="850"/>
+  <img src="assets/experiments/val_vs_external_comparison.png" alt="Internal Validation vs Patient-Independent Held-Out Evaluation Comparison" width="850"/>
 </p>
 
 ### Per-Class Precision, Recall, and F1-Score
@@ -128,7 +128,7 @@ Evaluated using [`weights/histocnn_best.pth`](weights/histocnn_best.pth):
   <img src="assets/confusion_matrix.png" alt="HistoCNN Internal Validation Confusion Matrix" width="760"/>
 </p>
 
-#### 2. Patient-Independent External Test Set (`CRC_VAL_HE_7K`, 7,180 patches, 50 unseen patients)
+#### 2. Patient-Independent Held-Out Evaluation (`CRC_VAL_HE_7K`, 7,180 patches, 50 unseen patients)
 
 | Class | Precision | Recall | F1-Score | Support |
 |:---|:---:|:---:|:---:|:---:|
@@ -192,8 +192,9 @@ Class softmax scores:
 ## Limitations & Methodological Notes
 
 - **Subset Size & Resolution:** Trained on 9,000 patches (9% of `NCT_CRC_HE_100K`) downsampled from $224 \times 224$ to $64 \times 64$, which discards fine nuclear and fibrous detail.
-- **Patch-Level Validation Split:** The internal 85/15 split is patch-level because `1aurent/NCT-CRC-HE` does not include patient IDs; external evaluation on `CRC_VAL_HE_7K` is reported alongside it for transparency.
-- **Validation-Set Model Selection:** The same 1,350-patch validation split was used to select hyperparameters and checkpoint epochs, which can introduce mild validation-set overfitting (mitigated by reporting `CRC_VAL_HE_7K` as an untouched external test set).
+- **Patch-Level Validation Split:** The internal 85/15 split is patch-level because `1aurent/NCT-CRC-HE` does not include patient IDs; patient-independent held-out evaluation on `CRC_VAL_HE_7K` is reported alongside it for transparency.
+- **Single-Biobank Held-Out Cohort:** Because `CRC_VAL_HE_7K` originates from the NCT tissue bank (overlapping at the institution level with `NCT_CRC_HE_100K`, which combines NCT and UMM), it evaluates generalization to unseen patients but does not establish multi-institution generalization.
+- **Validation-Set Model Selection:** The same 1,350-patch validation split was used to select hyperparameters and checkpoint epochs, which can introduce mild validation-set overfitting (mitigated by reporting `CRC_VAL_HE_7K` as an untouched held-out set).
 - **Calibration & Domain Shift:** Softmax outputs have not been calibrated (e.g., via temperature scaling), and performance is sensitive to H&E staining and scanner variation across cohorts.
 - **Non-Clinical Scope:** Intended strictly for educational and benchmarking purposes — not for clinical diagnosis.
 
@@ -291,6 +292,7 @@ python -m scripts.plot_errors --focus-classes DEB STR
 
 ---
 
-## References
+## References & Licensing
 - **Dataset:** Kather, J. N., et al. (2018). *100,000 histological images of human colorectal cancer and healthy tissue.* Zenodo / Hugging Face (`1aurent/NCT-CRC-HE`).
-- **License:** [MIT License](LICENSE)
+- **Code License:** All source code in this repository is licensed under the [MIT License](LICENSE).
+- **Dataset & Sample Image License:** The NCT-CRC-HE dataset and the sample tissue patch images included in `assets/` (`sample_patches.png`, `sample_tumor.png`) are derived from Kather et al. (2018) and remain licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

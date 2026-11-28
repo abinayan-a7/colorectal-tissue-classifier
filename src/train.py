@@ -162,7 +162,7 @@ if __name__ == "__main__":
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("Preparing datasets...")
-    train_ds, val_ds = build_datasets(data_dir=args.data_dir)
+    train_ds, val_ds = build_datasets(data_dir=args.data_dir, seed=args.seed)
     train_loader, val_loader = make_loaders(train_ds, val_ds, batch_size=args.batch_size)
 
     model, history = train_model(
@@ -180,7 +180,7 @@ if __name__ == "__main__":
     save_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), save_path)
 
-    history_path = save_path.parent / "training_history.json"
+    history_path = save_path.with_name(f"{save_path.stem}_history.json")
     with open(history_path, "w") as f:
         json.dump(
             {

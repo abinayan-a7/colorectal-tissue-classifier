@@ -93,9 +93,9 @@ def build_datasets(data_dir: str | None = None, per_class: int = 1000, seed: int
         `image` and `label` fields without patient or slide identifiers. Consequently,
         the 85/15 train/validation split constructed here is a **patch-level split**,
         which may contain patches from the same patient across train and validation.
-        For patient-independent external evaluation (zero patient overlap with the
+        For patient-independent held-out evaluation (zero patient overlap with the
         86 training patients), use `build_external_test_dataset()` which loads the
-        official `CRC_VAL_HE_7K` split (7,180 patches from 50 independent patients).
+        official `CRC_VAL_HE_7K` split (7,180 patches from 50 unseen patients, NCT tissue bank).
 
     Args:
         data_dir: Optional path to a local directory with 'train' and 'validation' folders.

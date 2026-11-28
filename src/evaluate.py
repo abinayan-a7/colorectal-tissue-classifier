@@ -170,10 +170,10 @@ if __name__ == "__main__":
 
     try:
         if args.split == "external_test":
-            print("Streaming patient-independent external test set (CRC_VAL_HE_7K, 7,180 patches)...")
+            print("Streaming patient-independent held-out split (CRC_VAL_HE_7K, 7,180 patches)...")
             eval_dataset = build_external_test_dataset()
             eval_loader = DataLoader(eval_dataset, batch_size=args.batch_size, shuffle=False)
-            title = "HistoCNN External Patient-Independent Test Performance (CRC_VAL_HE_7K)"
+            title = "HistoCNN Patient-Independent Held-Out Evaluation (CRC_VAL_HE_7K)"
         else:
             print("Building validation dataset (1,350-patch split)...")
             _, val_dataset = build_datasets(data_dir=args.data_dir)
