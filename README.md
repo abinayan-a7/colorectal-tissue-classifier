@@ -293,6 +293,6 @@ python -m scripts.plot_errors --focus-classes DEB STR
 ---
 
 ## References & Licensing
-- **Dataset:** Kather, J. N., et al. (2018). *100,000 histological images of human colorectal cancer and healthy tissue.* Zenodo / Hugging Face (`1aurent/NCT-CRC-HE`).
-- **Code License:** All source code in this repository is licensed under the [MIT License](LICENSE).
-- **Dataset & Sample Image License:** The NCT-CRC-HE dataset and the sample tissue patch images included in `assets/` (`sample_patches.png`, `sample_tumor.png`) are derived from Kather et al. (2018) and remain licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Dataset:** Kather, J. N., et al. (2018). [*100,000 histological images of human colorectal cancer and healthy tissue*](https://doi.org/10.5281/zenodo.1214456). Zenodo / Hugging Face (`1aurent/NCT-CRC-HE`). Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Code License:** All original source code in this repository is licensed under the [MIT License](LICENSE).
+- **Sample Images:** The sample tissue patch images included in `assets/` (`sample_patches.png`, `sample_tumor.png`) are derived from Kather et al. (2018) and remain licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
